@@ -4,8 +4,7 @@ import matplotlib.dates as mdates
 import pandas as pd
 
 from strategy_parser import parse_strategy
-from backtester import run_backtest, run_comparison
-
+from backtester import run_backtest, run_comparison, sweep_ma_windows
 st.set_page_config(page_title="Strategy Copilot", layout="centered")
 
 st.markdown("""
@@ -149,6 +148,37 @@ if strategy_choice == "Compare Both":
             st.error(str(e))
         except Exception as e:
             st.error(f"Something went wrong: {e}")
+
+    st.markdown("### Find Best MA Window Combination")
+    with st.expander("🔍 Run parameter sweep"):
+        st.caption("Tests a range of fast/slow window pairs and ranks them by return.")
+        sweep_col1, sweep_col2 = st.columns(2)
+        with sweep_col1:
+            fast_range = st.text_input("Fast windows (comma-separated)", value="5,10,15,20")
+        with sweep_col2:
+            slow_range = st.text_input("Slow windows (comma-separated)", value="30,50,75,100")
+
+        if st.button("Run Parameter Sweep"):
+            try:
+                fast_list = [int(x.strip()) for x in fast_range.split(",")]
+                slow_list = [int(x.strip()) for x in slow_range.split(",")]
+
+                with st.spinner("Testing window combinations..."):
+                    sweep_results = sweep_ma_windows(
+                        ticker=ticker,
+                        start_date=start_date,
+                        initial_capital=initial_capital,
+                        fast_windows=fast_list,
+                        slow_windows=slow_list,
+                    )
+
+                st.write(f"Top {min(10, len(sweep_results))} combinations by return:")
+                st.dataframe(pd.DataFrame(sweep_results).head(10), use_container_width=True)
+
+            except ValueError as e:
+                st.error(str(e))
+            except Exception as e:
+                st.error(f"Something went wrong: {e}")
 
 # ---------------------------------------------------------------------------
 # SINGLE STRATEGY MODE (sentence input)
